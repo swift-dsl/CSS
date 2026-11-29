@@ -32,7 +32,70 @@ enum CSSFlowSuite:
         animationIdentityRetention,
         contributionResolution,
         themeLowering,
+        themeTokens,
     ]
+
+    static let themeTokens =
+        TestFlow(
+            "theme-tokens",
+            title:
+                "Interface tokens lower to --wc-* properties; readers fall back to the standard",
+            tags: [
+                "css",
+                "theme",
+                "tokens",
+            ]
+        ) {
+            Step(
+                "lower a site theme over the standard"
+            ) {
+                let site = Theme.Tokens(
+                    colors: [
+                        .brand: ThemeColor(hex: 0x0F4C81),
+                    ],
+                    darkColors: [
+                        .surface: ThemeColor(hex: 0x111827),
+                    ],
+                    radii: [
+                        .m: 0.6,
+                    ]
+                )
+                let theme = Theme(
+                    tokens: Theme.Tokens.standard.merging(site)
+                )
+
+                let css = CSSTheme.styleSheet(
+                    theme,
+                    darkSelectors: ["html.dark-mode"]
+                ).render(
+                    options: .init()
+                )
+
+                try Expect.true(css.contains("--wc-color-brand: #0f4c81;"), "tokens.brand")
+                try Expect.true(css.contains("--wc-color-surface-raised: #ffffff;"), "tokens.standard-kept")
+                try Expect.true(css.contains("--wc-radius-m: 0.6rem;"), "tokens.radius")
+                try Expect.true(css.contains("--wc-space-m: 1rem;"), "tokens.space")
+                try Expect.true(css.contains("--wc-duration-fast: 120ms;"), "tokens.duration")
+                try Expect.true(css.contains("--wc-line-height: 1.5;"), "tokens.line-height")
+                try Expect.true(css.contains("html.dark-mode"), "tokens.dark-selector")
+                try Expect.true(css.contains("--wc-color-surface: #111827;"), "tokens.dark-surface")
+            }
+
+            Step(
+                "read a token with standard and legacy fallbacks"
+            ) {
+                try Expect.equal(
+                    CSSTheme.value(.color(.text)).description,
+                    "var(--wc-color-text, #1f2328)",
+                    "tokens.value"
+                )
+                try Expect.equal(
+                    CSSTheme.value(.color(.text_muted), legacy: "--muted-text-color").description,
+                    "var(--wc-color-text-muted, var(--muted-text-color, #5f6b76))",
+                    "tokens.legacy"
+                )
+            }
+        }
 
     static let themeLowering =
         TestFlow(

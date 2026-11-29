@@ -2,12 +2,21 @@
   "originHash" : "0385a4fa2da5e948871fc5b663bf3cc42c417974013201db54773e2d3d29bb7f",
   "pins" : [
     {
+      "identity" : "atomos",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Atomos.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "857fa1b7d1975fe17d52e21c154f92ba5e696be3"
+      }
+    },
+    {
       "identity" : "dsl",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "1fcf1866db115952433319e75f1fb505fcf31886"
+        "revision" : "4d5aee923560685b5650527181182f8d079683b9"
       }
     },
     {
@@ -17,6 +26,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "85c8899eca62a4865a131c27ac950f117c138c67"
+      }
+    },
+    {
+      "identity" : "primitives",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Primitives.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "05431e58c105831a155d4a3759309ff1e1e30a88"
       }
     }
   ],

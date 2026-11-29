@@ -48,17 +48,32 @@ public enum CSSTheme {
         )
     }
 
+    /// The theme on `:root`: role tokens (`--<prefix>-<role>-<token>`) and
+    /// interface tokens (`--wc-*`). The dark scheme applies under
+    /// `prefers-color-scheme: dark` unless the page sets
+    /// `data-theme="light"`, always under `data-theme="dark"`, and under
+    /// `darkSelectors` (a site's own toggle, `html.dark-mode` say).
     public static func styleSheet(
         _ theme: Theme,
-        prefix: String = "theme"
+        prefix: String = "theme",
+        tokenPrefix: String = "wc",
+        darkSelectors: [String] = []
     ) -> CSSStyleSheet {
         let light = declarations(
             theme.light,
             prefix: prefix
+        ) + declarations(
+            theme.tokens,
+            scheme: .light,
+            prefix: tokenPrefix
         )
         let dark = declarations(
             theme.dark,
             prefix: prefix
+        ) + declarations(
+            theme.tokens,
+            scheme: .dark,
+            prefix: tokenPrefix
         )
 
         guard !dark.isEmpty else {
@@ -69,10 +84,12 @@ public enum CSSTheme {
             )
         }
 
+        let toggles = [":root[data-theme=\"dark\"]"] + darkSelectors
+
         return .init(
             rules: [
                 .init(selector: .raw(":root"), declarations: light),
-                .init(selector: .raw(":root[data-theme=\"dark\"]"), declarations: dark),
+                .init(selector: .raw(toggles.joined(separator: ", ")), declarations: dark),
             ],
             media: [
                 .init(
