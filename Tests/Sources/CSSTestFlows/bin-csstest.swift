@@ -79,6 +79,37 @@ enum CSSFlowSuite:
                 try Expect.true(css.contains("--wc-line-height: 1.5;"), "tokens.line-height")
                 try Expect.true(css.contains("html.dark-mode"), "tokens.dark-selector")
                 try Expect.true(css.contains("--wc-color-surface: #111827;"), "tokens.dark-surface")
+                try Expect.true(css.contains("--wc-state-hover: 0.08;"), "tokens.state")
+                try Expect.true(css.contains("--wc-layer-modal: 400;"), "tokens.layer")
+                try Expect.true(css.contains("--wc-focus-width: 2px;"), "tokens.focus")
+                try Expect.true(css.contains("--wc-radius-nesting: 1;"), "tokens.nesting")
+                try Expect.true(css.contains("--wc-shadow-low: 0 1px 2px rgba(0, 0, 0, .4);"), "tokens.dark-shadow")
+            }
+
+            Step(
+                "lower a language: fluid sizes become clamp() between the viewport ends"
+            ) {
+                let language = Theme.Language(
+                    typography: .init(
+                        base: .init(min: 16, max: 18),
+                        ratio: .init(min: 1.2, max: 1.25),
+                        viewport: .init(min: 360, max: 1280)
+                    )
+                )
+                let css = CSSTheme.styleSheet(Theme(tokens: language.tokens())).render(options: .init())
+
+                // m: 16px at 360, 18px at 1280: slope 2/920 px per px
+                try Expect.true(
+                    css.contains("--wc-size-m: clamp(1rem, 0.9511rem + 0.2174vw, 1.125rem);"),
+                    "language.fluid-body"
+                )
+                try Expect.true(css.contains("--wc-line-height-display:"), "language.line-heights")
+                try Expect.true(css.contains("--wc-color-surface-overlay:"), "language.overlay")
+                try Expect.equal(
+                    CSSTheme.fluid(.init(1.5), viewport: .init()),
+                    "1.5rem",
+                    "language.fixed-size"
+                )
             }
 
             Step(

@@ -1,9 +1,12 @@
 import DSL
 
 /// Interface tokens as CSS custom properties: `--wc-color-surface`,
-/// `--wc-font-body`, `--wc-size-m`, `--wc-radius-m`, `--wc-space-m`,
-/// `--wc-shadow-low`, `--wc-duration-fast`, `--wc-easing`,
-/// `--wc-line-height`. Components read them through `value(_:)`, whose
+/// `--wc-font-body`, `--wc-size-m` (a `clamp()` when fluid),
+/// `--wc-line-height`, `--wc-line-height-xl`, `--wc-radius-m`,
+/// `--wc-radius-nesting`, `--wc-space-m`, `--wc-shadow-low`,
+/// `--wc-duration-fast`, `--wc-easing`, `--wc-state-hover`,
+/// `--wc-focus-width`, `--wc-layer-modal`, `--wc-glass-opacity`,
+/// `--wc-scrim`. Components read them through `value(_:)`, whose
 /// fallback is the standard token, so a component renders without a theme;
 /// a site's theme sheet sets them on `:root`. A component's own tokens are
 /// `--wc-<block>-<name>`, defaulting to these.
@@ -21,6 +24,15 @@ public extension CSSTheme {
         case duration(Theme.Tokens.Duration)
         case easing
         case lineHeight
+        case lineHeightOf(Theme.Tokens.Size)
+        case radiusNesting
+        case state(Theme.Tokens.State)
+        case focusWidth
+        case focusOffset
+        case layer(Theme.Tokens.Layer)
+        case glassOpacity
+        case glassBlur
+        case scrim
 
         /// `--wc-color-surface-raised`.
         public func variable(
@@ -44,6 +56,15 @@ public extension CSSTheme {
             case .duration(let duration): return "duration-" + duration.rawValue
             case .easing: return "easing"
             case .lineHeight: return "line-height"
+            case .lineHeightOf(let size): return "line-height-" + size.rawValue
+            case .radiusNesting: return "radius-nesting"
+            case .state(let state): return "state-" + state.rawValue
+            case .focusWidth: return "focus-width"
+            case .focusOffset: return "focus-offset"
+            case .layer(let layer): return "layer-" + layer.rawValue
+            case .glassOpacity: return "glass-opacity"
+            case .glassBlur: return "glass-blur"
+            case .scrim: return "scrim"
             }
         }
 
@@ -53,11 +74,17 @@ public extension CSSTheme {
                 + Theme.Tokens.Font.allCases.map(Key.font)
                 + Theme.Tokens.Size.allCases.map(Key.size)
                 + [.lineHeight]
+                + Theme.Tokens.Size.allCases.map(Key.lineHeightOf)
                 + Theme.Tokens.Radius.allCases.map(Key.radius)
+                + [.radiusNesting]
                 + Theme.Tokens.Space.allCases.map(Key.space)
                 + Theme.Tokens.Shadow.allCases.map(Key.shadow)
                 + Theme.Tokens.Duration.allCases.map(Key.duration)
                 + [.easing]
+                + Theme.Tokens.State.allCases.map(Key.state)
+                + [.focusWidth, .focusOffset]
+                + Theme.Tokens.Layer.allCases.map(Key.layer)
+                + [.glassOpacity, .glassBlur, .scrim]
         }
     }
 
@@ -88,30 +115,73 @@ public extension CSSTheme {
             value.map { Self.number($0) + "rem" }
         }
 
+        func px(_ value: Double) -> String {
+            Self.number(value) + "px"
+        }
+
         switch key {
         case .color(let color):
             return tokens.color(color, scheme: scheme)?.hex
         case .font(let font):
             return tokens.fonts[font]
         case .size(let size):
-            return rem(tokens.sizes[size])
+            return tokens.sizes[size].map { fluid($0, viewport: tokens.viewport) }
         case .radius(let radius):
             return rem(tokens.radii[radius])
         case .space(let space):
             return rem(tokens.spaces[space])
         case .shadow(let shadow):
-            return tokens.shadows[shadow]
+            return tokens.shadow(shadow, scheme: scheme)
         case .duration(let duration):
             return tokens.durations[duration].map { "\($0)ms" }
         case .easing:
             return tokens.easing
         case .lineHeight:
             return Self.number(tokens.lineHeight)
+        case .lineHeightOf(let size):
+            return tokens.lineHeights[size].map(Self.number)
+        case .radiusNesting:
+            return Self.number(tokens.radiusNesting)
+        case .state(let state):
+            return tokens.states[state].map(Self.number)
+        case .focusWidth:
+            return px(tokens.focusRing.width)
+        case .focusOffset:
+            return px(tokens.focusRing.offset)
+        case .layer(let layer):
+            return tokens.layers[layer].map { String($0) }
+        case .glassOpacity:
+            return Self.number(tokens.glass.opacity)
+        case .glassBlur:
+            return px(tokens.glass.blur)
+        case .scrim:
+            return Self.number(tokens.scrim)
         }
     }
 
+    /// `1rem`, or for a fluid size `clamp(min, intercept + slope·vw, max)`
+    /// between the viewport's ends.
+    static func fluid(
+        _ size: Theme.Tokens.Fluid,
+        viewport: Theme.Tokens.Viewport
+    ) -> String {
+        guard !size.isFixed, viewport.maximum > viewport.minimum else {
+            return number(size.maximum) + "rem"
+        }
+
+        let minimum = size.minimum * 16
+        let maximum = size.maximum * 16
+        let slope = (maximum - minimum) / (viewport.maximum - viewport.minimum)
+        let intercept = minimum - slope * viewport.minimum
+
+        return "clamp("
+            + number(size.minimum) + "rem, "
+            + number(intercept / 16) + "rem + " + number(slope * 100) + "vw, "
+            + number(size.maximum) + "rem)"
+    }
+
     /// The token declarations: every key `tokens` sets for the light
-    /// scheme, or only the colours the dark scheme changes.
+    /// scheme, or only the colours and shadows the dark scheme changes.
     static func declarations(
         _ tokens: Theme.Tokens,
         scheme: Theme.Scheme,
@@ -125,6 +195,8 @@ public extension CSSTheme {
                 value = raw(key, in: tokens, scheme: .light)
             case (.dark, .color(let color)):
                 value = tokens.darkColors[color]?.hex
+            case (.dark, .shadow(let shadow)):
+                value = tokens.darkShadows[shadow]
             case (.dark, _):
                 value = nil
             }
@@ -138,10 +210,11 @@ public extension CSSTheme {
         }
     }
 
-    /// `1`, `0.875`, `1.5`: no trailing zeros.
+    /// `1`, `0.875`, `1.5`: four decimals at most, no trailing zeros.
     private static func number(
         _ value: Double
     ) -> String {
+        let value = (value * 10_000).rounded() / 10_000
         if value == value.rounded() {
             return String(Int(value))
         }
