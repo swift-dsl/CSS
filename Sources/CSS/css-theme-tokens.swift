@@ -6,7 +6,9 @@ import DSL
 /// `--wc-radius-nesting`, `--wc-space-m`, `--wc-shadow-low`,
 /// `--wc-duration-fast`, `--wc-easing`, `--wc-state-hover`,
 /// `--wc-focus-width`, `--wc-layer-modal`, `--wc-glass-opacity`,
-/// `--wc-scrim`. Components read them through `value(_:)`, whose
+/// `--wc-scrim`, `--wc-weight-heading`, `--wc-tracking-xl`,
+/// `--wc-label-size` (and `-case`, `-weight`, `-tracking`),
+/// `--wc-heading-style`, `--wc-measure`, `--wc-effect-selection`. Components read them through `value(_:)`, whose
 /// fallback is the standard token, so a component renders without a theme;
 /// a site's theme sheet sets them on `:root`. A component's own tokens are
 /// `--wc-<block>-<name>`, defaulting to these.
@@ -33,6 +35,15 @@ public extension CSSTheme {
         case glassOpacity
         case glassBlur
         case scrim
+        case weight(Theme.Tokens.Weight)
+        case tracking(Theme.Tokens.Size)
+        case labelSize
+        case labelCase
+        case labelWeight
+        case labelTracking
+        case headingStyle
+        case measure
+        case effect(Theme.Tokens.Effect)
 
         /// `--wc-color-surface-raised`.
         public func variable(
@@ -65,6 +76,15 @@ public extension CSSTheme {
             case .glassOpacity: return "glass-opacity"
             case .glassBlur: return "glass-blur"
             case .scrim: return "scrim"
+            case .weight(let weight): return "weight-" + weight.rawValue
+            case .tracking(let size): return "tracking-" + size.rawValue
+            case .labelSize: return "label-size"
+            case .labelCase: return "label-case"
+            case .labelWeight: return "label-weight"
+            case .labelTracking: return "label-tracking"
+            case .headingStyle: return "heading-style"
+            case .measure: return "measure"
+            case .effect(let effect): return "effect-" + dashed(effect.rawValue)
             }
         }
 
@@ -75,6 +95,9 @@ public extension CSSTheme {
                 + Theme.Tokens.Size.allCases.map(Key.size)
                 + [.lineHeight]
                 + Theme.Tokens.Size.allCases.map(Key.lineHeightOf)
+                + Theme.Tokens.Weight.allCases.map(Key.weight)
+                + Theme.Tokens.Size.allCases.map(Key.tracking)
+                + [.labelSize, .labelCase, .labelWeight, .labelTracking, .headingStyle, .measure]
                 + Theme.Tokens.Radius.allCases.map(Key.radius)
                 + [.radiusNesting]
                 + Theme.Tokens.Space.allCases.map(Key.space)
@@ -85,6 +108,7 @@ public extension CSSTheme {
                 + [.focusWidth, .focusOffset]
                 + Theme.Tokens.Layer.allCases.map(Key.layer)
                 + [.glassOpacity, .glassBlur, .scrim]
+                + Theme.Tokens.Effect.allCases.map(Key.effect)
         }
     }
 
@@ -129,7 +153,7 @@ public extension CSSTheme {
         case .radius(let radius):
             return rem(tokens.radii[radius])
         case .space(let space):
-            return rem(tokens.spaces[space])
+            return tokens.spaces[space].map { fluid($0, viewport: tokens.viewport) }
         case .shadow(let shadow):
             return tokens.shadow(shadow, scheme: scheme)
         case .duration(let duration):
@@ -156,6 +180,24 @@ public extension CSSTheme {
             return px(tokens.glass.blur)
         case .scrim:
             return Self.number(tokens.scrim)
+        case .weight(let weight):
+            return tokens.weights[weight].map { String($0) }
+        case .tracking(let size):
+            return tokens.tracking[size].map { Self.number($0) + "em" }
+        case .labelSize:
+            return tokens.sizes[tokens.label.size].map { fluid($0, viewport: tokens.viewport) }
+        case .labelCase:
+            return tokens.label.uppercase ? "uppercase" : "none"
+        case .labelWeight:
+            return String(tokens.label.weight)
+        case .labelTracking:
+            return Self.number(tokens.label.tracking) + "em"
+        case .headingStyle:
+            return tokens.headingStyle
+        case .measure:
+            return Self.number(tokens.measure) + "ch"
+        case .effect(let effect):
+            return tokens.effect(effect, scheme: scheme)
         }
     }
 
@@ -181,7 +223,8 @@ public extension CSSTheme {
     }
 
     /// The token declarations: every key `tokens` sets for the light
-    /// scheme, or only the colours and shadows the dark scheme changes.
+    /// scheme, or only the colours, shadows and effects the dark scheme
+    /// changes.
     static func declarations(
         _ tokens: Theme.Tokens,
         scheme: Theme.Scheme,
@@ -197,6 +240,8 @@ public extension CSSTheme {
                 value = tokens.darkColors[color]?.hex
             case (.dark, .shadow(let shadow)):
                 value = tokens.darkShadows[shadow]
+            case (.dark, .effect(let effect)):
+                value = tokens.darkEffects[effect]
             case (.dark, _):
                 value = nil
             }
