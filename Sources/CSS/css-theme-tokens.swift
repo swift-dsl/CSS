@@ -339,6 +339,34 @@ public extension CSSTheme {
         )
     }
 
+    /// The interface tokens for a page whose scheme a control chooses
+    /// (`ThemeToggle`): light on `:root`, dark under
+    /// `:root[data-theme="dark"]`, each with its `color-scheme` and its
+    /// tones. No `prefers-color-scheme` rule: the control resolves
+    /// "system" itself, so without script the page stays light.
+    static func toggledStyleSheet(
+        _ tokens: Theme.Tokens,
+        prefix: String = "wc"
+    ) -> CSSStyleSheet {
+        let dark = ":root[data-theme=\"dark\"]"
+
+        return CSSStyleSheet(
+            rules: [
+                CSSRule(
+                    selector: .raw(":root"),
+                    declarations: [CSSDeclaration(property: .raw("color-scheme"), value: .raw("light"))]
+                        + declarations(tokens, scheme: .light, prefix: prefix)
+                ),
+            ] + toneRules(tokens, scheme: .light, prefix: prefix) + [
+                CSSRule(
+                    selector: .raw(dark),
+                    declarations: [CSSDeclaration(property: .raw("color-scheme"), value: .raw("dark"))]
+                        + declarations(tokens, scheme: .dark, prefix: prefix)
+                ),
+            ] + toneRules(tokens, scheme: .dark, scopes: [dark], prefix: prefix)
+        )
+    }
+
     /// `1`, `0.875`, `1.5`: four decimals at most, no trailing zeros.
     private static func number(
         _ value: Double
