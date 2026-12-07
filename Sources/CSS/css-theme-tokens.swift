@@ -342,13 +342,18 @@ public extension CSSTheme {
     /// The interface tokens for a page whose scheme a control chooses
     /// (`ThemeToggle`): light on `:root`, dark under
     /// `:root[data-theme="dark"]`, each with its `color-scheme` and its
-    /// tones. No `prefers-color-scheme` rule: the control resolves
-    /// "system" itself, so without script the page stays light.
+    /// tones. `followsSystem` adds the system's dark preference for a root
+    /// the control has not set to light, so without script the page
+    /// follows the system; without it, the page stays light until chosen.
     static func toggledStyleSheet(
         _ tokens: Theme.Tokens,
+        followsSystem: Bool = false,
         prefix: String = "wc"
     ) -> CSSStyleSheet {
         let dark = ":root[data-theme=\"dark\"]"
+        let system = ":root:not([data-theme=\"light\"])"
+        let darkDeclarations = [CSSDeclaration(property: .raw("color-scheme"), value: .raw("dark"))]
+            + declarations(tokens, scheme: .dark, prefix: prefix)
 
         return CSSStyleSheet(
             rules: [
@@ -358,12 +363,17 @@ public extension CSSTheme {
                         + declarations(tokens, scheme: .light, prefix: prefix)
                 ),
             ] + toneRules(tokens, scheme: .light, prefix: prefix) + [
-                CSSRule(
-                    selector: .raw(dark),
-                    declarations: [CSSDeclaration(property: .raw("color-scheme"), value: .raw("dark"))]
-                        + declarations(tokens, scheme: .dark, prefix: prefix)
-                ),
-            ] + toneRules(tokens, scheme: .dark, scopes: [dark], prefix: prefix)
+                CSSRule(selector: .raw(dark), declarations: darkDeclarations),
+            ] + toneRules(tokens, scheme: .dark, scopes: [dark], prefix: prefix),
+            media: followsSystem
+                ? [
+                    CSSMedia(
+                        query: "(prefers-color-scheme: dark)",
+                        rules: [CSSRule(selector: .raw(system), declarations: darkDeclarations)]
+                            + toneRules(tokens, scheme: .dark, scopes: [system], prefix: prefix)
+                    ),
+                ]
+                : []
         )
     }
 

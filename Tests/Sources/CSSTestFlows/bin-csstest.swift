@@ -174,6 +174,10 @@ enum CSSFlowSuite:
                 try Expect.true(toggled.contains(":root[data-theme=\"dark\"] [data-tone=\"inverse\"]"), "toggled.dark-tones")
                 try Expect.true(toggled.contains("--wc-color-surface: \(tokens.darkColors[.surface]!.hex);"), "toggled.dark-surface")
                 try Expect.false(toggled.contains("prefers-color-scheme"), "toggled.no-system-rule")
+
+                let system = CSSTheme.toggledStyleSheet(tokens, followsSystem: true).render(options: .init())
+                try Expect.true(system.contains("prefers-color-scheme: dark"), "system.media")
+                try Expect.true(system.contains(":root:not([data-theme=\"light\"]) [data-tone=\"inverse\"]"), "system.tones")
             }
 
             Step(
