@@ -255,6 +255,90 @@ public extension CSSTheme {
         }
     }
 
+    /// `[data-tone="inverse"]`: the selector of a container in `tone`.
+    static func toneSelector(
+        _ tone: Theme.Tokens.Tone
+    ) -> String {
+        "[" + toneAttribute + "=\"" + tone.rawValue + "\"]"
+    }
+
+    /// The attribute a container sets to take a tone: `data-tone`.
+    static let toneAttribute = "data-tone"
+
+    /// A tone's declarations in `scheme`: every colour role, the effects
+    /// drawn in them, and `color-scheme` for its ground (form controls
+    /// and scrollbars follow a dark band).
+    static func declarations(
+        _ roles: Theme.Tokens.ToneRoles,
+        scheme: Theme.Scheme,
+        prefix: String = "wc"
+    ) -> [CSSDeclaration] {
+        let colors = roles.colors(scheme)
+        let effects = roles.effects(scheme)
+        let ground = colors[.surface].map { $0.oklch.lightness < 0.6 ? "dark" : "light" }
+
+        return [ground.map { CSSDeclaration(property: .raw("color-scheme"), value: .raw($0)) }].compactMap { $0 }
+            + Theme.Tokens.Color.allCases.compactMap { color in
+                colors[color].map { CSSDeclaration(property: .custom(Key.color(color).variable(prefix: prefix)), value: .raw($0.hex)) }
+            }
+            + Theme.Tokens.Effect.allCases.compactMap { effect in
+                effects[effect].map { CSSDeclaration(property: .custom(Key.effect(effect).variable(prefix: prefix)), value: .raw($0)) }
+            }
+    }
+
+    /// One rule per tone `tokens` sets, in tone order. Its selector is
+    /// the tone's under each of `scopes` (none: the tone alone; the dark
+    /// scheme passes its toggles). The light rules also paint the
+    /// container in the tone's surface and text, so `data-tone` alone
+    /// makes a band; components inside read the redefined roles.
+    ///
+    /// A custom property declared on `:root` from a role
+    /// (`--ink: var(--wc-color-text)`) keeps the root's value inside a
+    /// tone: declare such aliases on `:root, [data-tone]` as well.
+    static func toneRules(
+        _ tokens: Theme.Tokens,
+        scheme: Theme.Scheme,
+        scopes: [String] = [],
+        prefix: String = "wc"
+    ) -> [CSSRule] {
+        Theme.Tokens.Tone.allCases.compactMap { tone in
+            guard let roles = tokens.tones[tone] else {
+                return nil
+            }
+            let selector = scopes.isEmpty
+                ? toneSelector(tone)
+                : scopes.map { $0 + " " + toneSelector(tone) }.joined(separator: ", ")
+            let paint = scheme == .light && scopes.isEmpty
+                ? [
+                    CSSDeclaration(property: .raw("background-color"), value: .raw("var(" + Key.color(.surface).variable(prefix: prefix).rawValue + ")")),
+                    CSSDeclaration(property: .raw("color"), value: .raw("var(" + Key.color(.text).variable(prefix: prefix).rawValue + ")")),
+                ]
+                : []
+            return CSSRule(
+                selector: .raw(selector),
+                declarations: declarations(roles, scheme: scheme, prefix: prefix) + paint
+            )
+        }
+    }
+
+    /// The interface tokens alone, for a page pinned to the light scheme:
+    /// `:root` with `color-scheme: light` and every light token, then the
+    /// tones' light rules.
+    static func lightStyleSheet(
+        _ tokens: Theme.Tokens,
+        prefix: String = "wc"
+    ) -> CSSStyleSheet {
+        CSSStyleSheet(
+            rules: [
+                CSSRule(
+                    selector: .raw(":root"),
+                    declarations: [CSSDeclaration(property: .raw("color-scheme"), value: .raw("light"))]
+                        + declarations(tokens, scheme: .light, prefix: prefix)
+                ),
+            ] + toneRules(tokens, scheme: .light, prefix: prefix)
+        )
+    }
+
     /// `1`, `0.875`, `1.5`: four decimals at most, no trailing zeros.
     private static func number(
         _ value: Double

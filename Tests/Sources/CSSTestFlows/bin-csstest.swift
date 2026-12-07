@@ -145,6 +145,31 @@ enum CSSFlowSuite:
             }
 
             Step(
+                "lower tones: a data-tone container redefines the roles and paints itself, in both schemes"
+            ) {
+                let language = Theme.Language(
+                    palette: .init(ink: .init(hex: 0x0B1B2E), text: .ink, action: .ink)
+                )
+                let tokens = language.tokens()
+                let css = CSSTheme.styleSheet(Theme(tokens: tokens), darkSelectors: ["html.dark-mode"]).render(options: .init())
+                let ink = tokens.colors[.text]!.hex
+                let page = tokens.colors[.surface]!.hex
+
+                try Expect.true(css.contains("[data-tone=\"inverse\"] {"), "tones.selector")
+                try Expect.true(css.contains("--wc-color-surface: \(ink);"), "tones.inverse-ground-is-the-ink")
+                try Expect.true(css.contains("background-color: var(--wc-color-surface);"), "tones.paints")
+                try Expect.true(css.contains("color-scheme: dark;"), "tones.dark-ground")
+                try Expect.true(css.contains("html.dark-mode [data-tone=\"inverse\"]"), "tones.dark-toggle")
+                try Expect.true(css.contains(":root:not([data-theme=\"light\"]) [data-tone=\"brand\"]"), "tones.dark-system")
+                try Expect.true(css.contains("[data-tone=\"base\"]"), "tones.base")
+
+                let light = CSSTheme.lightStyleSheet(tokens).render(options: .init())
+                try Expect.true(light.contains("color-scheme: light;"), "light.pinned")
+                try Expect.true(light.contains("--wc-color-text: \(page);"), "light.inverse-ink-is-the-page")
+                try Expect.false(light.contains("prefers-color-scheme"), "light.no-dark")
+            }
+
+            Step(
                 "read a token with standard and legacy fallbacks"
             ) {
                 try Expect.equal(

@@ -52,7 +52,9 @@ public enum CSSTheme {
     /// interface tokens (`--wc-*`). The dark scheme applies under
     /// `prefers-color-scheme: dark` unless the page sets
     /// `data-theme="light"`, always under `data-theme="dark"`, and under
-    /// `darkSelectors` (a site's own toggle, `html.dark-mode` say).
+    /// `darkSelectors` (a site's own toggle, `html.dark-mode` say). Each
+    /// tone follows as `[data-tone="…"]`, in the dark scheme under the
+    /// same selectors.
     public static func styleSheet(
         _ theme: Theme,
         prefix: String = "theme",
@@ -76,27 +78,31 @@ public enum CSSTheme {
             prefix: tokenPrefix
         )
 
+        let tones = toneRules(theme.tokens, scheme: .light, prefix: tokenPrefix)
+
         guard !dark.isEmpty else {
             return .init(
                 rules: [
                     .init(selector: .raw(":root"), declarations: light),
-                ]
+                ] + tones
             )
         }
 
         let toggles = [":root[data-theme=\"dark\"]"] + darkSelectors
+        let system = ":root:not([data-theme=\"light\"])"
 
         return .init(
             rules: [
                 .init(selector: .raw(":root"), declarations: light),
+            ] + tones + [
                 .init(selector: .raw(toggles.joined(separator: ", ")), declarations: dark),
-            ],
+            ] + toneRules(theme.tokens, scheme: .dark, scopes: toggles, prefix: tokenPrefix),
             media: [
                 .init(
                     query: "(prefers-color-scheme: dark)",
                     rules: [
-                        .init(selector: .raw(":root:not([data-theme=\"light\"])"), declarations: dark),
-                    ]
+                        .init(selector: .raw(system), declarations: dark),
+                    ] + toneRules(theme.tokens, scheme: .dark, scopes: [system], prefix: tokenPrefix)
                 ),
             ]
         )
