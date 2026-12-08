@@ -8,7 +8,8 @@ import DSL
 /// `--wc-focus-width`, `--wc-layer-modal`, `--wc-glass-opacity`,
 /// `--wc-scrim`, `--wc-weight-heading`, `--wc-tracking-xl`,
 /// `--wc-label-size` (and `-case`, `-weight`, `-tracking`),
-/// `--wc-heading-style`, `--wc-measure`, `--wc-effect-selection`. Components read them through `value(_:)`, whose
+/// `--wc-heading-style`, `--wc-measure`, `--wc-effect-selection`,
+/// `--wc-layout-width`, `--wc-layout-gutter`. Components read them through `value(_:)`, whose
 /// fallback is the standard token, so a component renders without a theme;
 /// a site's theme sheet sets them on `:root`. A component's own tokens are
 /// `--wc-<block>-<name>`, defaulting to these.
@@ -44,6 +45,10 @@ public extension CSSTheme {
         case headingStyle
         case measure
         case effect(Theme.Tokens.Effect)
+        /// The widest content (`--wc-layout-width`).
+        case layoutWidth
+        /// The side margin (`--wc-layout-gutter`, a `clamp()`).
+        case layoutGutter
 
         /// `--wc-color-surface-raised`.
         public func variable(
@@ -85,6 +90,8 @@ public extension CSSTheme {
             case .headingStyle: return "heading-style"
             case .measure: return "measure"
             case .effect(let effect): return "effect-" + dashed(effect.rawValue)
+            case .layoutWidth: return "layout-width"
+            case .layoutGutter: return "layout-gutter"
             }
         }
 
@@ -101,6 +108,7 @@ public extension CSSTheme {
                 + Theme.Tokens.Radius.allCases.map(Key.radius)
                 + [.radiusNesting]
                 + Theme.Tokens.Space.allCases.map(Key.space)
+                + [.layoutWidth, .layoutGutter]
                 + Theme.Tokens.Shadow.allCases.map(Key.shadow)
                 + Theme.Tokens.Duration.allCases.map(Key.duration)
                 + [.easing]
@@ -198,6 +206,11 @@ public extension CSSTheme {
             return Self.number(tokens.measure) + "ch"
         case .effect(let effect):
             return tokens.effect(effect, scheme: scheme)
+        case .layoutWidth:
+            return px(tokens.layout.width)
+        case .layoutGutter:
+            let layout = tokens.layout
+            return "clamp(" + px(layout.gutterMin) + ", " + Self.number(layout.gutterViewport) + "vw, " + px(layout.gutterMax) + ")"
         }
     }
 
