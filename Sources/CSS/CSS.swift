@@ -299,7 +299,9 @@ extension CSSStyleSheet {
         guard !inner.isEmpty else { return "" }
 
         var out = ""
-        out += "@media \(media.query) {\n"
+        // a query that names its own at-rule (`@container way (max-width: 560px)`,
+        // `@supports (…)`) is written as given; otherwise it is a media query
+        out += (media.query.hasPrefix("@") ? media.query : "@media " + media.query) + " {\n"
         out += inner
         out += "}\n\n"
         return out
