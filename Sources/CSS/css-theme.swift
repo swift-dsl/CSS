@@ -78,7 +78,7 @@ public enum CSSTheme {
             prefix: tokenPrefix
         )
 
-        let tones = toneRules(theme.tokens, scheme: .light, prefix: tokenPrefix)
+        let tones = toneRules(theme.tokens, scheme: .light, prefix: tokenPrefix) + roleRules(prefix: tokenPrefix)
 
         guard !dark.isEmpty else {
             return .init(

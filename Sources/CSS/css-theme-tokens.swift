@@ -9,7 +9,10 @@ import DSL
 /// `--wc-scrim`, `--wc-weight-heading`, `--wc-tracking-xl`,
 /// `--wc-label-size` (and `-case`, `-weight`, `-tracking`),
 /// `--wc-heading-style`, `--wc-measure`, `--wc-effect-selection`,
-/// `--wc-layout-width`, `--wc-layout-gutter`. Components read them through `value(_:)`, whose
+/// `--wc-layout-width`, `--wc-layout-gutter`, `--wc-type-chapter-size`
+/// (and `-line-height`, `-tracking`, `-weight`, `-font` per role),
+/// `--wc-section-gap`, `--wc-section-header`, `--wc-section-rule`.
+/// Components read them through `value(_:)`, whose
 /// fallback is the standard token, so a component renders without a theme;
 /// a site's theme sheet sets them on `:root`. A component's own tokens are
 /// `--wc-<block>-<name>`, defaulting to these.
@@ -49,6 +52,28 @@ public extension CSSTheme {
         case layoutWidth
         /// The side margin (`--wc-layout-gutter`, a `clamp()`).
         case layoutGutter
+        /// A text role's property (`--wc-type-chapter-size`).
+        case role(Theme.Tokens.Role, RoleProperty)
+        /// Between sections (`--wc-section-gap`).
+        case sectionGap
+        /// Under a section's header (`--wc-section-header`).
+        case sectionHeader
+        /// The hairline between sections: `0px`, or `1px` when the
+        /// language divides by a rule (`--wc-section-rule`).
+        case sectionRule
+
+        public enum RoleProperty:
+            String,
+            Sendable,
+            Hashable,
+            CaseIterable
+        {
+            case size
+            case lineHeight = "line-height"
+            case tracking
+            case weight
+            case font
+        }
 
         /// `--wc-color-surface-raised`.
         public func variable(
@@ -92,6 +117,10 @@ public extension CSSTheme {
             case .effect(let effect): return "effect-" + dashed(effect.rawValue)
             case .layoutWidth: return "layout-width"
             case .layoutGutter: return "layout-gutter"
+            case .role(let role, let property): return "type-" + role.rawValue + "-" + property.rawValue
+            case .sectionGap: return "section-gap"
+            case .sectionHeader: return "section-header"
+            case .sectionRule: return "section-rule"
             }
         }
 
@@ -109,6 +138,8 @@ public extension CSSTheme {
                 + [.radiusNesting]
                 + Theme.Tokens.Space.allCases.map(Key.space)
                 + [.layoutWidth, .layoutGutter]
+                + Theme.Tokens.Role.allCases.flatMap { role in RoleProperty.allCases.map { Key.role(role, $0) } }
+                + [.sectionGap, .sectionHeader, .sectionRule]
                 + Theme.Tokens.Shadow.allCases.map(Key.shadow)
                 + Theme.Tokens.Duration.allCases.map(Key.duration)
                 + [.easing]
@@ -211,6 +242,23 @@ public extension CSSTheme {
         case .layoutGutter:
             let layout = tokens.layout
             return "clamp(" + px(layout.gutterMin) + ", " + Self.number(layout.gutterViewport) + "vw, " + px(layout.gutterMax) + ")"
+        case .role(let role, let property):
+            guard let type = tokens.roles[role] else {
+                return nil
+            }
+            switch property {
+            case .size: return fluid(type.size, viewport: tokens.viewport)
+            case .lineHeight: return Self.number(type.lineHeight)
+            case .tracking: return Self.number(type.tracking) + "em"
+            case .weight: return String(type.weight)
+            case .font: return tokens.fonts[type.font]
+            }
+        case .sectionGap:
+            return fluid(tokens.sections.gap, viewport: tokens.viewport)
+        case .sectionHeader:
+            return fluid(tokens.sections.header, viewport: tokens.viewport)
+        case .sectionRule:
+            return tokens.sections.ruled ? "1px" : "0px"
         }
     }
 
@@ -334,6 +382,66 @@ public extension CSSTheme {
         }
     }
 
+    /// The attribute an element sets to take a text role: `data-type`.
+    /// The role decides the look, the element the outline: `<h2
+    /// data-type="minor">` in a footer, `<p data-type="statement">`.
+    static let typeAttribute = "data-type"
+
+    /// The attribute a section sets to take its place in the rhythm:
+    /// `data-band` (`plain`, `quiet`, `loud`). The section's tone comes
+    /// from the language (`Tokens.Sections.tone(_:)`) as its `data-tone`.
+    static let bandAttribute = "data-band"
+
+    /// `[data-type="chapter"]`.
+    static func typeSelector(
+        _ role: Theme.Tokens.Role
+    ) -> String {
+        "[" + typeAttribute + "=\"" + role.rawValue + "\"]"
+    }
+
+    /// A role's type declarations: family, size, line height, tracking,
+    /// weight, and the heading style for heading roles.
+    static func type(
+        _ role: Theme.Tokens.Role,
+        prefix: String = "wc"
+    ) -> [CSSDeclaration] {
+        func read(_ property: Key.RoleProperty) -> CSSValue {
+            .raw("var(" + Key.role(role, property).variable(prefix: prefix).rawValue + ")")
+        }
+        return [
+            CSSDeclaration(property: .raw("font-family"), value: read(.font)),
+            CSSDeclaration(property: .raw("font-size"), value: read(.size)),
+            CSSDeclaration(property: .raw("line-height"), value: read(.lineHeight)),
+            CSSDeclaration(property: .raw("letter-spacing"), value: read(.tracking)),
+            CSSDeclaration(property: .raw("font-weight"), value: read(.weight)),
+        ] + (role.isHeading
+            ? [CSSDeclaration(property: .raw("font-style"), value: .raw("var(" + Key.headingStyle.variable(prefix: prefix).rawValue + ")"))]
+            : [])
+    }
+
+    /// One rule per role (`[data-type="chapter"]`), and the bands: a
+    /// section gap of padding, and the hairline between two bands.
+    static func roleRules(
+        prefix: String = "wc"
+    ) -> [CSSRule] {
+        func read(_ key: Key) -> String {
+            "var(" + key.variable(prefix: prefix).rawValue + ")"
+        }
+        let band = "[" + bandAttribute + "]"
+        return Theme.Tokens.Role.allCases.map { role in
+            CSSRule(selector: .raw(typeSelector(role)), declarations: type(role, prefix: prefix))
+        } + [
+            CSSRule(
+                selector: .raw(band),
+                declarations: [CSSDeclaration(property: .raw("padding-block"), value: .raw(read(.sectionGap)))]
+            ),
+            CSSRule(
+                selector: .raw(band + " + " + band),
+                declarations: [CSSDeclaration(property: .raw("border-top"), value: .raw(read(.sectionRule) + " solid " + read(.color(.border_subtle))))]
+            ),
+        ]
+    }
+
     /// The interface tokens alone, for a page pinned to the light scheme:
     /// `:root` with `color-scheme: light` and every light token, then the
     /// tones' light rules.
@@ -348,7 +456,7 @@ public extension CSSTheme {
                     declarations: [CSSDeclaration(property: .raw("color-scheme"), value: .raw("light"))]
                         + declarations(tokens, scheme: .light, prefix: prefix)
                 ),
-            ] + toneRules(tokens, scheme: .light, prefix: prefix)
+            ] + toneRules(tokens, scheme: .light, prefix: prefix) + roleRules(prefix: prefix)
         )
     }
 
@@ -377,7 +485,7 @@ public extension CSSTheme {
                 ),
             ] + toneRules(tokens, scheme: .light, prefix: prefix) + [
                 CSSRule(selector: .raw(dark), declarations: darkDeclarations),
-            ] + toneRules(tokens, scheme: .dark, scopes: [dark], prefix: prefix),
+            ] + toneRules(tokens, scheme: .dark, scopes: [dark], prefix: prefix) + roleRules(prefix: prefix),
             media: followsSystem
                 ? [
                     CSSMedia(
