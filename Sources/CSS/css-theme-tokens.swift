@@ -366,9 +366,13 @@ public extension CSSTheme {
             guard let roles = tokens.tones[tone] else {
                 return nil
             }
+            // a band takes its tone from the language: `[data-band="quiet"]` is `[data-tone="soft"]`
+            let own = [toneSelector(tone)] + Theme.Tokens.Sections.Band.allCases
+                .filter { tokens.sections.tone($0) == tone }
+                .map { "[" + bandAttribute + "=\"" + $0.rawValue + "\"]" }
             let selector = scopes.isEmpty
-                ? toneSelector(tone)
-                : scopes.map { $0 + " " + toneSelector(tone) }.joined(separator: ", ")
+                ? own.joined(separator: ", ")
+                : scopes.flatMap { scope in own.map { scope + " " + $0 } }.joined(separator: ", ")
             let paint = scheme == .light && scopes.isEmpty
                 ? [
                     CSSDeclaration(property: .raw("background-color"), value: .raw("var(" + Key.color(.surface).variable(prefix: prefix).rawValue + ")")),
@@ -389,7 +393,8 @@ public extension CSSTheme {
 
     /// The attribute a section sets to take its place in the rhythm:
     /// `data-band` (`plain`, `quiet`, `loud`). The section's tone comes
-    /// from the language (`Tokens.Sections.tone(_:)`) as its `data-tone`.
+    /// from the language (`Tokens.Sections.tone(_:)`): the tone rules
+    /// select the band too, so a page never sets the band's `data-tone`.
     static let bandAttribute = "data-band"
 
     /// `[data-type="chapter"]`.

@@ -155,7 +155,11 @@ enum CSSFlowSuite:
                 let ink = tokens.colors[.text]!.hex
                 let page = tokens.colors[.surface]!.hex
 
-                try Expect.true(css.contains("[data-tone=\"inverse\"] {"), "tones.selector")
+                try Expect.true(css.contains("[data-tone=\"inverse\"], [data-band=\"loud\"] {"), "tones.selector-and-band")
+                try Expect.true(css.contains("[data-tone=\"soft\"], [data-band=\"quiet\"]"), "bands.quiet-is-soft")
+                try Expect.true(css.contains("[data-type=\"chapter\"] {"), "roles.rule")
+                try Expect.true(css.contains("font-size: var(--wc-type-chapter-size)"), "roles.reads-tokens")
+                try Expect.true(css.contains("--wc-section-gap: "), "sections.gap")
                 try Expect.true(css.contains("--wc-color-surface: \(ink);"), "tones.inverse-ground-is-the-ink")
                 try Expect.true(css.contains("background-color: var(--wc-color-surface);"), "tones.paints")
                 try Expect.true(css.contains("color-scheme: dark;"), "tones.dark-ground")
