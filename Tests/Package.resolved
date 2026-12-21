@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-lco/Arguments.git",
       "state" : {
         "branch" : "master",
-        "revision" : "68b5d160da9786438294de7773b401a669aa62b8"
+        "revision" : "8360c3da337c72e27eaf561d14cfacba5732f31b"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-lco/Clipboard",
       "state" : {
         "branch" : "master",
-        "revision" : "485cc3201b3b34e6b1a57937b04064e291a45a14"
+        "revision" : "e0f24d43e142678f463f5a102a6f44726b549f34"
       }
     },
     {
@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "3351052e2820fc24c50f3e3377b6c84556908370"
+        "revision" : "7bf79b2f6d56344199a245cc47e4f2086775ecec"
       }
     },
     {
@@ -151,7 +151,7 @@
       "location" : "https://github.com/swift-lco/Primitives.git",
       "state" : {
         "branch" : "master",
-        "revision" : "fd742bc75a0d535f9f0de3c320a7df47f1153af5"
+        "revision" : "f0671780973467b9640bafacbba6aea3d8bc7dfa"
       }
     },
     {
@@ -223,7 +223,7 @@
       "location" : "https://github.com/swift-lco/Terminal.git",
       "state" : {
         "branch" : "master",
-        "revision" : "70ab15bb1a0dc514c9a81749b0f56837a11b0109"
+        "revision" : "e1ce6945a2b1e9fd997bcc044696d8cb80e1fdd4"
       }
     },
     {

@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "3351052e2820fc24c50f3e3377b6c84556908370"
+        "revision" : "7bf79b2f6d56344199a245cc47e4f2086775ecec"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-lco/Primitives.git",
       "state" : {
         "branch" : "master",
-        "revision" : "fd742bc75a0d535f9f0de3c320a7df47f1153af5"
+        "revision" : "f0671780973467b9640bafacbba6aea3d8bc7dfa"
       }
     }
   ],

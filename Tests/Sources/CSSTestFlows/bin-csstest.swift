@@ -116,10 +116,11 @@ enum CSSFlowSuite:
                 "lower the expressive fields: weights, tracking, label, measure, fluid spaces, effects"
             ) {
                 let language = Theme.Language(
-                    palette: .init(focus: .init(hex: 0xFFD24A), ink: .init(hex: 0x0B1B2E), text: .ink, action: .ink),
+                    palette: .init(focus: .init(hex: 0xFFD24A), ink: .init(hex: 0x0B1B2E), text: .ink, action: .ink, glow: .init(strength: 1, grain: 0.4)),
                     typography: .init(
                         weights: .init(heading: 500),
                         tracking: .init(heading: -0.015, display: -0.03, label: 0.12),
+                        label: .init(family: .mono),
                         headingStyle: .italic,
                         measure: 60
                     ),
@@ -134,6 +135,11 @@ enum CSSFlowSuite:
                 try Expect.true(css.contains("--wc-label-case: uppercase;"), "expressive.label-case")
                 try Expect.true(css.contains("--wc-label-tracking: 0.12em;"), "expressive.label-tracking")
                 try Expect.true(css.contains("--wc-label-size: clamp("), "expressive.label-size")
+                try Expect.true(css.contains("--wc-label-font: ui-monospace"), "expressive.label-font")
+                for effect in ["glow", "glow-panel", "grain"] {
+                    try Expect.true(css.contains("--wc-effect-\(effect): url(\"data:image/svg+xml,%3Csvg"), "expressive.\(effect)")
+                }
+                try Expect.true(css.contains("--wc-effect-figure: linear-gradient(100deg"), "expressive.figure")
                 try Expect.true(css.contains("--wc-heading-style: italic;"), "expressive.heading-style")
                 try Expect.true(css.contains("--wc-measure: 60ch;"), "expressive.measure")
                 try Expect.true(css.contains("--wc-space-xl: clamp(1.5rem"), "expressive.fluid-space")

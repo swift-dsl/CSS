@@ -7,7 +7,7 @@ import DSL
 /// `--wc-duration-fast`, `--wc-easing`, `--wc-state-hover`,
 /// `--wc-focus-width`, `--wc-layer-modal`, `--wc-glass-opacity`,
 /// `--wc-scrim`, `--wc-weight-heading`, `--wc-tracking-xl`,
-/// `--wc-label-size` (and `-case`, `-weight`, `-tracking`),
+/// `--wc-label-size` (and `-font`, `-case`, `-weight`, `-tracking`),
 /// `--wc-heading-style`, `--wc-measure`, `--wc-effect-selection`,
 /// `--wc-layout-width`, `--wc-layout-gutter`, `--wc-type-chapter-size`
 /// (and `-line-height`, `-tracking`, `-weight`, `-font` per role),
@@ -41,6 +41,7 @@ public extension CSSTheme {
         case scrim
         case weight(Theme.Tokens.Weight)
         case tracking(Theme.Tokens.Size)
+        case labelFont
         case labelSize
         case labelCase
         case labelWeight
@@ -108,6 +109,7 @@ public extension CSSTheme {
             case .scrim: return "scrim"
             case .weight(let weight): return "weight-" + weight.rawValue
             case .tracking(let size): return "tracking-" + size.rawValue
+            case .labelFont: return "label-font"
             case .labelSize: return "label-size"
             case .labelCase: return "label-case"
             case .labelWeight: return "label-weight"
@@ -133,7 +135,7 @@ public extension CSSTheme {
                 + Theme.Tokens.Size.allCases.map(Key.lineHeightOf)
                 + Theme.Tokens.Weight.allCases.map(Key.weight)
                 + Theme.Tokens.Size.allCases.map(Key.tracking)
-                + [.labelSize, .labelCase, .labelWeight, .labelTracking, .headingStyle, .measure]
+                + [.labelFont, .labelSize, .labelCase, .labelWeight, .labelTracking, .headingStyle, .measure]
                 + Theme.Tokens.Radius.allCases.map(Key.radius)
                 + [.radiusNesting]
                 + Theme.Tokens.Space.allCases.map(Key.space)
@@ -223,6 +225,8 @@ public extension CSSTheme {
             return tokens.weights[weight].map { String($0) }
         case .tracking(let size):
             return tokens.tracking[size].map { Self.number($0) + "em" }
+        case .labelFont:
+            return tokens.fonts[tokens.label.font]
         case .labelSize:
             return tokens.sizes[tokens.label.size].map { fluid($0, viewport: tokens.viewport) }
         case .labelCase:
