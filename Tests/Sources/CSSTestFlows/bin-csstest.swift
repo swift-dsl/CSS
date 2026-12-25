@@ -5,22 +5,12 @@ import TestFlows
 @main
 enum CSSTestFlowMain {
     static func main() async {
-        await TestFlowCLI.run(
-            suite:
-                CSSFlowSuite.self
-        )
+        await TestFlowCLI.run(CSSFlowSuite.suite)
     }
 }
 
-enum CSSFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "CSS semantic flows"
-
-    static let flows:
-        [TestFlow] =
-    [
+enum CSSFlowSuite {
+    static let suite = TestSuite("css", title: "CSS semantic flows", tests: [
         selectorRoundTrip,
         siblingRoundTrip,
         selectorCanonicalization,
@@ -33,10 +23,10 @@ enum CSSFlowSuite:
         contributionResolution,
         themeLowering,
         themeTokens,
-    ]
+    ])
 
     static let themeTokens =
-        TestFlow(
+        Test(
             "theme-tokens",
             title:
                 "Interface tokens lower to --wc-* properties; readers fall back to the standard",
@@ -207,7 +197,7 @@ enum CSSFlowSuite:
         }
 
     static let themeLowering =
-        TestFlow(
+        Test(
             "theme-lowering",
             title:
                 "A theme lowers to role custom properties with a dark scheme",
@@ -284,7 +274,7 @@ enum CSSFlowSuite:
         }
 
     static let selectorRoundTrip =
-        TestFlow(
+        Test(
             "selector-round-trip",
             title:
                 "Typed selector identity survives serialization and parsing",
@@ -437,7 +427,7 @@ enum CSSFlowSuite:
         }
 
     static let siblingRoundTrip =
-        TestFlow(
+        Test(
             "selector-sibling-round-trip",
             title:
                 "Adjacent and general sibling relations remain nested semantic combinators",
@@ -520,7 +510,7 @@ enum CSSFlowSuite:
         }
 
     static let selectorCanonicalization =
-        TestFlow(
+        Test(
             "selector-canonicalization",
             title:
                 "Parsed selector syntax stabilizes through canonical serialization",
@@ -561,7 +551,7 @@ enum CSSFlowSuite:
         }
 
     static let rawSelectorBoundary =
-        TestFlow(
+        Test(
             "selector-raw-boundary",
             title:
                 "Unsupported selector syntax remains an explicit raw escape hatch",
@@ -621,7 +611,7 @@ enum CSSFlowSuite:
         }
 
     static let ruleRetention =
-        TestFlow(
+        Test(
             "selector-rule-retention",
             title:
                 "Rules and stylesheet operations consume retained selector semantics",
@@ -805,7 +795,7 @@ enum CSSFlowSuite:
         }
 
     static let declarationRoundTrip =
-        TestFlow(
+        Test(
             "declaration-round-trip",
             title:
                 "CSS declarations retain custom-property and variable-reference semantics",
@@ -934,7 +924,7 @@ enum CSSFlowSuite:
         }
 
     static let compoundValueRetention =
-        TestFlow(
+        Test(
             "compound-value-retention",
             title:
                 "CSS variable identity survives inside larger interpolated values",
@@ -1026,7 +1016,7 @@ enum CSSFlowSuite:
         }
 
     static let customPropertyRetention =
-        TestFlow(
+        Test(
             "custom-property-retention",
             title:
                 "Stylesheet profiling reads retained custom-property semantics without reparsing property names",
@@ -1123,7 +1113,7 @@ enum CSSFlowSuite:
 
 
     static let animationIdentityRetention =
-        TestFlow(
+        Test(
             "animation-identity-retention",
             title:
                 "Animation names and keyframe selectors remain semantic until serialization",
@@ -1354,7 +1344,7 @@ enum CSSFlowSuite:
 
 
     static let contributionResolution =
-        TestFlow(
+        Test(
             "contribution-resolution",
             title:
                 "CSS dependency identity resolves without erasing rich contribution structure",
